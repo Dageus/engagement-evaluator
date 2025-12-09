@@ -18,7 +18,7 @@ flowchart LR
 
 ```mermaid
 stateDiagram
-    direction TB
+    direction LR
     [*] --> SileroVAD: ~30ms audio segments
     state vad_choice <<choice>>
     SileroVAD --> vad_choice: Detected speech?

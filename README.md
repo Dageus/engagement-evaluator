@@ -2,6 +2,13 @@
 
 ## SO-REAL Project Group 13 - Social Robotics and Human-Robot Interaction
 
+## Project Context
+
+- Goal: test how an adaptive engagement speech strategy affects human-robot interaction using the Elmo robot as the embodiment and an LLM-powered dialogue stack.
+- Setting: controlled study where Elmo opens with the same topic prompt; engagement tactics (independent variable) are varied between runs.
+- Measurement: user engagement time and qualitative behavior are observed while VAD/STT/LLM/TTS pipeline runs in real-time.
+- Constraints: low latency from VAD to TTS; reproducible runs with logging suitable for later analysis.
+
 ## Conversation Workflow
 
 ```mermaid
@@ -45,6 +52,12 @@ ELMO's engagement tactics for conversation
 
 User engagement time
 
+## Engagement Strategy Notes
+
+- Engagement score (0-100) is produced per user turn to gauge attention/interest; score plus rationale feed the response LLM.
+- Strategies to vary: mirroring affect, asking clarifying questions, adding light humor, summarizing/reframing, prompting elaboration, or keeping neutral baseline.
+- Topic management: keep the initial conversation topic fixed; track state (last turns, score trend) to adapt responses without drifting topics.
+
 ## Development
 
 The source code for the project is located inside the [SRProject](https://gitlab.rnl.tecnico.ulisboa.pt/srhri/group-13/-/tree/main/SRProject) directory.
@@ -68,6 +81,27 @@ To run the project:
 ```bash
 poetry run python src/group-13/main.py
 ```
+
+## Repository Layout
+
+- `src/group-13/vad.py`: VAD prototype using Silero.
+- `src/group-13/stt.py`: STT prototype using Faster-Whisper.
+- `src/group-13/main.py`: entry point; will orchestrate audio capture, VAD, STT, engagement scoring, response generation, TTS, and robot output.
+- `TODO.md`: high-level project to-do list (setup, pipeline integration, study logistics).
+- `assets/`: supporting artifacts (e.g., prompts, audio) — fill as needed.
+
+## Environment / Keys
+
+- LLM (Gemini) requires API keys; load from env vars or a local `.env`/`config.toml` (not checked in). TTS uses gTTS locally (no Gemini TTS). When no Gemini key/library is present, the pipeline falls back to heuristics for engagement/response.
+- Audio I/O: choose correct input/output devices; ensure sample rate compatible with VAD/STT pipeline.
+- Robot I/O: Elmo integration will need network/serial commands from https://github.com/S-Andrade/Robots/tree/main/Elmo; specify connection details in a config block.
+
+## Study Operations Checklist (high level)
+
+- Prepare consent and briefing scripts; keep conversation topic constant.
+- Validate audio path end-to-end (mic → VAD → STT → LLMs → TTS → robot speaker) before each session; heuristic fallback runs when Gemini keys are absent.
+- Log timestamps, engagement scores, selected strategy, and user responses for analysis (CSV/JSON).
+- Provide a fallback "no-robot" mode for laptop-only dry runs and demos.
 
 ## Technologies Used
 
@@ -99,11 +133,9 @@ poetry run python src/group-13/main.py
 
 ### TTS
 
-- [Gemini TTS](https://docs.cloud.google.com/text-to-speech/docs/gemini-tts)
-
 - [gTTS](https://github.com/pndurette/gTTS)
 
-- [coquiai/TTS](https://github.com/coqui-ai/TTS)
+- [coquiai/TTS](https://github.com/coqui-ai/TTS) (optional fallback)
 
 ### Improvements
 

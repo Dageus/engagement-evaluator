@@ -36,21 +36,44 @@ stateDiagram
     ResponseLLM --> [*] : Generated Response
 ```
 
+## Disengagement Loop
+
+```mermaid
+stateDiagram
+    direction LR
+    State_High_Engagement --> State_Low_Engagement : Short answers / Long pauses
+    State_Low_Engagement --> Repair_Strategy : Trigger Threshold (<40%)
+    state Repair_Strategy {
+        Explicit_Check --> User_Response
+        Topic_Switch --> User_Response
+    }
+    User_Response --> State_High_Engagement : User elaborates
+    User_Response --> End_Interaction : User ignores
+```
+
 ## Study Variables
 
 ### Static Variables
-
-Conversation Topic
 
 ELMO starts the conversation with the same question/topic
 
 ### Independent Variables
 
-ELMO's engagement tactics for conversation
+Repair Strategy
 
 ### Dependent Variables
 
-User engagement time
+Survival Rate (how much time the conversation holds)
+
+### Measurements
+
+- Response Latency
+
+- Synctatic Complexity (Short-term responses)
+
+- Subjective Scores (RoSAS, Godspeed)
+
+- Logs from the LLM thought process
 
 ## Engagement Strategy Notes
 
@@ -67,6 +90,8 @@ The source code for the project is located inside the [SRProject](https://gitlab
 - [`just`](https://github.com/casey/just) (optional)
 
 - [`poetry`](https://python-poetry.org/)
+
+- [`pyenv`](https://github.com/pyenv/pyenv) (optional for version management)
 
 ### Building / Running
 
@@ -142,3 +167,29 @@ poetry run python src/group-13/main.py
 - find datasets that enable testing the LLM's capabilities in detecting verbal engagement
 
 - (optionally) test if humor is a good engagement enhancer
+
+- find studies that support that the user is bored
+
+- find studies that show methods that increase engagement
+
+### Conversation Time Limit
+
+~10 minutes
+
+## Metrics
+
+- Dar log de quantas vezes é que o utilizador foi flagged por não ter interesse
+
+- Dar log da estratégia usada pelo LLM para recuperar engagement
+
+- Dar log de 
+
+- Fazer analise destas métricas para as 2 condições
+
+```csv
+Variable,Metric (Operationalization),Supporting Citation
+IV: Repair Strategy,"Control: No deviation from script.Explicit: ""Meta-comment"" on silence (e.g., ""Are you still there?"").Implicit: ""Topic Switch"" or ""Humor"" injection.",Fischer et al. (2019) vs. Niculescu et al. (2013)
+DV: Survival Rate,"Time (seconds) until user says ""Stop"" or leaves.",Sidner et al. (2005)
+DV: Response Latency,Avg. time (ms) between Robot_End and User_Start.,Skantze (2021)
+DV: Verbal Density,"Avg. words per turn (excluding ""stop words"").",Ben-Youssef et al. (2017)
+```

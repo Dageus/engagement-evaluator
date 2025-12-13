@@ -11,21 +11,12 @@ logger = logging.getLogger(__name__)
 
 class GeminiClient:
     def __init__(self, api_key: Optional[str], model: str):
-        if api_key and genai:
-            genai.configure(api_key=api_key)
-            self.model = genai.GenerativeModel(model)
-        else:
-            self.model = None
-
-    @property
-    def available(self) -> bool:
-        return self.model is not None
+        genai.client.configure(api_key=api_key)
+        self.model = genai.generative_models.GenerativeModel(model)
 
     def generate_text(
         self, system_prompt_path: str, user_payload: str, temperature: float = 0.2
     ) -> Optional[str]:
-        if not self.available:
-            return None
         system_prompt = open(system_prompt_path).read()
         resp = self.model.generate_content(
             [

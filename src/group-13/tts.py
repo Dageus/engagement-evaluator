@@ -6,15 +6,17 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from config import LLMConfig
+from config import TTSConfig
 from gtts import gTTS
 
 logger = logging.getLogger(__name__)
 
 
-class GTTSClient:
-    def __init__(self, config: LLMConfig):
-        self.language = config.tts_language
+class TTSClient:
+    def __init__(self, config: TTSConfig):
+        # HACK: only gTTS is allowed, but let's give the illusion more options are available
+        self.model = config.model
+        self.language = config.language
         self.slow = False
 
     def synthesize_bytes(self, text: str) -> bytes:

@@ -24,10 +24,10 @@ DEFAULT_RESPONSE_MODEL = "gemini-2.5-flash"
 DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH = "ResponseLLMSystemPrompt.md"
 
 DEFAULT_TTS_MODEL = "gtts"
-
 DEFAULT_TTS_LANGUAGE = "en"
 
 DEFAULT_STT_MODEL = "faster-whisper-small"
+DEFAULT_STT_DEVICE = "cpu"
 
 DEFAULT_VAD_MODEL = "silero-vad"
 
@@ -55,6 +55,16 @@ def _env_float(name: str, default: float) -> float:
     except ValueError:
         return default
 
+
+@dataclass
+class TTSConfig:
+    model: str = DEFAULT_TTS_MODEL
+    language: str = DEFAULT_TTS_LANGUAGE
+
+@dataclass
+class STTConfig:
+    model: str = DEFAULT_STT_MODEL
+    device: str = DEFAULT_STT_DEVICE
 
 @dataclass
 class AudioConfig:
@@ -93,6 +103,8 @@ class AppConfig:
     audio: AudioConfig
     engagement_llm: LLMConfig
     response_llm: LLMConfig
+    stt: STTConfig
+    tts: TTSConfig
     robot: RobotConfig
     logging: LoggingConfig
 
@@ -101,6 +113,8 @@ class AppConfig:
             "audio": asdict(self.audio),
             "response_llm": asdict(self.response_llm),
             "engagement_llm": asdict(self.engagement_llm),
+            "tts": asdict(self.tts),
+            "stt": asdict(self.stt),
             "robot": asdict(self.robot),
             "logging": {
                 "base_dir": str(self.logging.base_dir),
@@ -142,6 +156,16 @@ def load_app_config() -> AppConfig:
         api_key=os.getenv("GEMINI_API_KEY"),
     )
 
+    stt = STTConfig(
+        model=os.getenv("STT_MODEL", DEFAULT_STT_MODEL),
+        device=os.getenv("STT_DEVICE", DEFAULT_STT_DEVICE),
+    )
+
+    tts = TTSConfig(
+        model=os.getenv("TTS_MODEL", DEFAULT_TTS_MODEL),
+        language=os.getenv("TTS_LANGUAGE", DEFAULT_TTS_LANGUAGE)
+    )
+
     robot_ip_arg = os.getenv("ROBOT_IP")
     robot = RobotConfig(
         ip=robot_ip_arg,
@@ -161,6 +185,8 @@ def load_app_config() -> AppConfig:
         audio=audio,
         response_llm=response_llm,
         engagement_llm=engagement_llm,
+        stt=stt,
+        tts=tts,
         robot=robot,
         logging=logging,
     )

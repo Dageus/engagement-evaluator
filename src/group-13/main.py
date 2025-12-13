@@ -6,16 +6,16 @@ import traceback
 from typing import Optional
 
 from audio import AudioCapture
-from config import AppConfig, load_app_config
+from config import AppConfig, RobotConfig, load_app_config
 from dialogue_state import DialogueState
 from elmo_client import ElmoClient, RobotUnavailableError
 from engagement import EngagementScorer
-from llm_client import GeminiClient
 from response import ResponseGenerator
 from session_logger import SessionLogger, SessionTurn
-from stt import SpeechToText
-from tts import GTTSClient
+from stt import STTClient
+from tts import TTSClient
 from vad import VADWrapper
+from playback import RobotAudioPlayer
 
 
 def bootstrap_session(config: AppConfig) -> SessionLogger:
@@ -30,11 +30,11 @@ def bootstrap_session(config: AppConfig) -> SessionLogger:
     return logger
 
 
-def maybe_connect_robot(config: AppConfig) -> Optional[ElmoClient]:
-    if config.robot.dry_run:
+def maybe_connect_robot(robot_config: RobotConfig) -> Optional[ElmoClient]:
+    if robot_config.dry_run:
         print("Robot connection skipped (dry-run).")
         return None
-    client = ElmoClient(config.robot)
+    client = ElmoClient(robot_config)
     try:
         client.ensure_connected()
         status = client.status()
@@ -52,7 +52,6 @@ def log_placeholder_turn(logger: SessionLogger, starter_prompt: str) -> None:
         stt_confidence=None,
         engagement_score=None,
         engagement_rationale=None,
-        tactic="starter_prompt",
         reply_text=starter_prompt,
         vad_latency_ms=None,
         stt_latency_ms=None,
@@ -65,15 +64,18 @@ def log_placeholder_turn(logger: SessionLogger, starter_prompt: str) -> None:
 def main(argv: Optional[list[str]] = None) -> int:
     config = load_app_config()
     logger = bootstrap_session(config)
-    log_placeholder_turn(logger, config.conversation.starter_prompt)
-    robot_client = maybe_connect_robot(config)
+    robot_client = maybe_connect_robot(config.robot)
+
+    robot_audio_play = None
+
+    if robot_client:
+        robot_audio_play = RobotAudioPlayer(robot_client)
 
     vad = VADWrapper(config.audio)
-    stt = SpeechToText(config.llm)
-    llm_client = GeminiClient(config.llm.api_key, config.llm.response_model)
-    scorer = EngagementScorer(config.llm, client=llm_client)
-    responder = ResponseGenerator(config.llm, config.conversation, client=llm_client)
-    tts_client = GTTSClient(config.llm)
+    stt = STTClient(config.stt)
+    scorer = EngagementScorer(config.engagement_llm)
+    responder = ResponseGenerator(config.response_llm)
+    tts_client = TTSClient(config.tts)
     state = DialogueState()
 
     print("Starting capture loop (Ctrl+C to exit)...")
@@ -101,11 +103,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                         stt_result.text, previous_score=last_score
                     )
                     last_score = engagement.score
-                    tactic = state.select_tactic(engagement.action_hint)
                     response = responder.generate(
                         stt_result.text,
                         engagement_score=engagement.score,
-                        action_hint=tactic,
                     )
                     try:
                         tts_path = tts_client.synthesize_to_tempfile(
@@ -121,7 +121,6 @@ def main(argv: Optional[list[str]] = None) -> int:
                         stt_confidence=stt_result.confidence,
                         engagement_score=engagement.score,
                         engagement_rationale=engagement.rationale,
-                        tactic=tactic,
                         reply_text=response.reply_text,
                         tts_path=str(tts_path) if tts_path else None,
                         vad_latency_ms=None,
@@ -130,9 +129,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                         notes=note,
                     )
                     logger.log_turn(turn)
-                    state.record_turn(engagement.score, tactic)
-                    if config.robot.dry_run and tts_path:
-                        maybe_play(str(tts_path))
+                    state.record_turn(engagement.score)
+                    if config.robot.dry_run and tts_path and robot_audio_play:
+                        robot_audio_play.play_and_block(str(tts_path))
                 except Exception as exc:
                     print(f"Error finalizing utterance: {exc}")
                     logger.log_error("finalize_utterance", exc)
@@ -179,7 +178,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     finally:
         if robot_client:
             robot_client.close()
-    print(f"Session ready. Starter prompt: {config.conversation.starter_prompt}")
+    print(f"Session ready. Starter prompt path: {config.response_llm.system_prompt_path}")
     return 0
 
 

@@ -4,9 +4,9 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Optional
+from config import STTConfig
 
 import numpy as np
-from config import LLMConfig
 from faster_whisper import WhisperModel
 
 logger = logging.getLogger(__name__)
@@ -19,13 +19,12 @@ class STTResult:
     latency_ms: float
 
 
-class SpeechToText:
+class STTClient:
     """Wrap faster-whisper with a safe placeholder when unavailable."""
 
-    def __init__(self, config: LLMConfig):
-        self.config = config
-        self._model = None
-        self._model = WhisperModel(self.config.stt_model, device="cpu")
+    def __init__(self, stt: STTConfig):
+        self.stt_model = stt.model
+        self._model = WhisperModel(self.stt_model, device=stt.device)
 
     def transcribe(self, pcm16: bytes, sample_rate: int) -> STTResult:
         start = time.time()

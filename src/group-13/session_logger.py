@@ -17,7 +17,6 @@ class SessionTurn:
     stt_confidence: Optional[float]
     engagement_score: Optional[float]
     engagement_rationale: Optional[str]
-    tactic: Optional[str]
     reply_text: Optional[str]
     reply_rationale: Optional[str]
     tts_path: Optional[str]

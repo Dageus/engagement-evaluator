@@ -16,12 +16,12 @@ class EngagementResult:
 
 class EngagementScorer:
     """
-    Engagement scorer. Uses Gemini if available; falls back to heuristic logic otherwise.
+    Engagement scorer. Uses Gemini.
     """
 
-    def __init__(self, config: LLMConfig, client: Optional[GeminiClient] = None):
+    def __init__(self, config: LLMConfig):
         self.config = config
-        self.client = client or GeminiClient(config.api_key, config.model)
+        self.client = GeminiClient(config.api_key, config.model)
 
     def _heuristic(
         self, user_text: str, previous_score: Optional[float]
@@ -43,7 +43,7 @@ class EngagementScorer:
     def score_text(
         self, user_text: str, previous_score: Optional[float] = None
     ) -> EngagementResult:
-        if self.client and self.client.available and user_text:
+        if self.client and user_text:
             payload = {
                 "latest_user_utterance": user_text,
                 "previous_score": previous_score,

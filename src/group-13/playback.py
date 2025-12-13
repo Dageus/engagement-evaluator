@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
+from typing import Optional
 
 from elmo_client import ElmoClient
 from pydub import AudioSegment
@@ -10,8 +11,12 @@ logger = logging.getLogger(__name__)
 
 
 class RobotAudioPlayer:
-    def __init__(self, elmo_client: ElmoClient):
-        self.client = elmo_client
+
+    client : Optional[ElmoClient]
+
+    def __init__(self, elmo_client: ElmoClient | None):
+        if elmo_client:
+            self.client = elmo_client
 
     def play_and_block(self, file_path: str):
         """
@@ -34,7 +39,10 @@ class RobotAudioPlayer:
         logger.info(f"Sending audio to Elmo (Duration: {duration_seconds:.2f}s)")
         start_time = time.time()
 
-        self.client.send_audio(wav_path)
+        if self.client:
+            self.client.send_audio(wav_path)
+        else:
+            print("No Robot Client Available")
 
         uncertainty_buffer = 0.5
         time.sleep(duration_seconds + uncertainty_buffer)

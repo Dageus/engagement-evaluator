@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Optional
 
 from config import LLMConfig
 from llm_client import GeminiClient
@@ -36,31 +35,22 @@ class ResponseGenerator:
     def __init__(
         self,
         llm_config: LLMConfig,
-        client: Optional[GeminiClient] = None,
     ):
         self.llm_config = llm_config
-        self.client = client or GeminiClient(
-            llm_config.api_key, llm_config.model
-        )
+        self.client = GeminiClient(llm_config.api_key, llm_config.model)
 
     def generate(
         self,
         user_text: str,
         engagement_score: float,
-        action_hint: str,
     ) -> ResponseResult:
-        if not self.client and not self.client.available:
-            return None
-
         payload = (
             f"User text: {user_text}\n"
             f"Engagement score: {engagement_score}\n"
-            f"Suggested tactic: {action_hint}\n"
         )
         raw = self.client.generate_text(
             self.llm_config.system_prompt_path,
             payload,
             temperature=0.4,
         )
-        if raw:
-            return parse_response_text(raw)
+        return parse_response_text(raw)

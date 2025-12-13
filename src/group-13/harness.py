@@ -4,23 +4,24 @@ from pathlib import Path
 
 from config import load_app_config
 from engagement import EngagementScorer
-from llm_client import GeminiClient
 from playback import RobotAudioPlayer
 from response import ResponseGenerator
-from tts import GTTSClient
+from elmo_client import ElmoClient
+from tts import TTSClient
 
 
 def main() -> int:
     config = load_app_config()
-    llm_client = GeminiClient(config.response_llm.api_key, config.response_llm.model)
-    scorer = EngagementScorer(config.engagement_llm, client=llm_client)
+    scorer = EngagementScorer(config.engagement_llm)
     responder = ResponseGenerator(
-        config.response_llm, client=llm_client
+        config.response_llm
     )
 
-    player = RobotAudioPlayer()
+    elmo_client = ElmoClient(config.robot)
 
-    tts = GTTSClient(config.response_llm)
+    player = RobotAudioPlayer(elmo_client)
+
+    tts = TTSClient(config.tts)
 
     # TODO:
     # This needs to come from the STT
@@ -28,9 +29,8 @@ def main() -> int:
 
     engagement = scorer.score_text(placeholder_response)
     response = responder.generate(
-        args.text,
+        placeholder_response,
         engagement_score=engagement.score,
-        action_hint=engagement.action_hint,
     )
     print(f"Score: {engagement.score:.1f}")
     print(f"Rationale: {engagement.rationale}")

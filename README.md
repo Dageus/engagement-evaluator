@@ -5,8 +5,11 @@
 ## Project Context
 
 - Goal: test how an adaptive engagement speech strategy affects human-robot interaction using the Elmo robot as the embodiment and an LLM-powered dialogue stack.
+
 - Setting: controlled study where Elmo opens with the same topic prompt; engagement tactics (independent variable) are varied between runs.
+
 - Measurement: user engagement time and qualitative behavior are observed while VAD/STT/LLM/TTS pipeline runs in real-time.
+
 - Constraints: low latency from VAD to TTS; reproducible runs with logging suitable for later analysis.
 
 ## Conversation Workflow
@@ -55,15 +58,15 @@ stateDiagram
 
 ### Static Variables
 
-ELMO starts the conversation with the same question/topic
+- ELMO starts the conversation with the same question/topic
 
 ### Independent Variables
 
-Repair Strategy
+- Repair Strategy
 
 ### Dependent Variables
 
-Survival Rate (how much time the conversation holds)
+- Survival Rate (how much time the conversation holds)
 
 ### Measurements
 
@@ -174,15 +177,13 @@ poetry run python src/group-13/main.py
 
 ### Conversation Time Limit
 
-~10 minutes
+- ~10 minutes
 
 ## Metrics
 
 - Dar log de quantas vezes é que o utilizador foi flagged por não ter interesse
 
 - Dar log da estratégia usada pelo LLM para recuperar engagement
-
-- Dar log de 
 
 - Fazer analise destas métricas para as 2 condições
 

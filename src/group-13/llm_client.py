@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+import logging
+from typing import Any, Dict, Optional
 
-from config import LLMConfig
+import google.generativeai as genai
 
-try:
-    import google.generativeai as genai
-except ImportError:  # pragma: no cover - optional dependency
-    genai = None
+logger = logging.getLogger(__name__)
 
 
 class GeminiClient:
@@ -23,20 +21,20 @@ class GeminiClient:
     def available(self) -> bool:
         return self.model is not None
 
-    def generate_text(self, system_prompt: str, user_payload: str, temperature: float = 0.2) -> Optional[str]:
+    def generate_text(
+        self, system_prompt_path: str, user_payload: str, temperature: float = 0.2
+    ) -> Optional[str]:
         if not self.available:
             return None
-        try:  # pragma: no cover - network call
-            resp = self.model.generate_content(
-                [
-                    {"role": "system", "parts": [system_prompt]},
-                    {"role": "user", "parts": [user_payload]},
-                ],
-                generation_config={"temperature": temperature},
-            )
-            return resp.text
-        except Exception:
-            return None
+        system_prompt = open(system_prompt_path).read()
+        resp = self.model.generate_content(
+            [
+                {"role": "system", "parts": [system_prompt]},
+                {"role": "user", "parts": [user_payload]},
+            ],
+            generation_config={"temperature": temperature},
+        )
+        return resp.text
 
 
 def parse_engagement_json(text: str) -> Optional[Dict[str, Any]]:

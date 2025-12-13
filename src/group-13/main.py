@@ -5,13 +5,12 @@ import time
 import traceback
 from typing import Optional
 
-from audio import AudioCapture, HAS_SOUNDDEVICE
+from audio import AudioCapture
 from config import AppConfig, load_app_config
 from dialogue_state import DialogueState
 from elmo_client import ElmoClient, RobotUnavailableError
 from engagement import EngagementScorer
 from llm_client import GeminiClient
-from playback import maybe_play
 from response import ResponseGenerator
 from session_logger import SessionLogger, SessionTurn
 from stt import SpeechToText
@@ -24,8 +23,7 @@ def bootstrap_session(config: AppConfig) -> SessionLogger:
     logger.log_event(
         "session_started",
         {
-            "starter_prompt": config.conversation.starter_prompt,
-            "topic": config.conversation.topic,
+            # add more info here
             "robot_live": not config.robot.dry_run,
         },
     )
@@ -65,7 +63,7 @@ def log_placeholder_turn(logger: SessionLogger, starter_prompt: str) -> None:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    config = load_app_config(argv)
+    config = load_app_config()
     logger = bootstrap_session(config)
     log_placeholder_turn(logger, config.conversation.starter_prompt)
     robot_client = maybe_connect_robot(config)
@@ -78,10 +76,6 @@ def main(argv: Optional[list[str]] = None) -> int:
     tts_client = GTTSClient(config.llm)
     state = DialogueState()
 
-    if not HAS_SOUNDDEVICE:
-        print("sounddevice not installed; skipping live capture loop.")
-        return 0
-
     print("Starting capture loop (Ctrl+C to exit)...")
     try:
         with AudioCapture(config.audio) as capture:
@@ -92,11 +86,20 @@ def main(argv: Optional[list[str]] = None) -> int:
             last_audio_time: Optional[float] = None
 
             def finalize_utterance(end_timestamp: float, note: str) -> None:
-                nonlocal speech_buffer, speech_active, speech_start_time, last_audio_time, last_score
+                nonlocal \
+                    speech_buffer, \
+                    speech_active, \
+                    speech_start_time, \
+                    last_audio_time, \
+                    last_score
                 user_pcm = bytes(speech_buffer)
                 try:
-                    stt_result = stt.transcribe(user_pcm, sample_rate=config.audio.sample_rate)
-                    engagement = scorer.score_text(stt_result.text, previous_score=last_score)
+                    stt_result = stt.transcribe(
+                        user_pcm, sample_rate=config.audio.sample_rate
+                    )
+                    engagement = scorer.score_text(
+                        stt_result.text, previous_score=last_score
+                    )
                     last_score = engagement.score
                     tactic = state.select_tactic(engagement.action_hint)
                     response = responder.generate(
@@ -155,11 +158,16 @@ def main(argv: Optional[list[str]] = None) -> int:
                         last_audio_time = now
                         if (
                             speech_start_time
-                            and (now - speech_start_time) >= config.audio.max_utterance_seconds
+                            and (now - speech_start_time)
+                            >= config.audio.max_utterance_seconds
                         ):
                             finalize_utterance(now, "Forced end: max utterance length")
                             continue
-                        if last_audio_time and (now - last_audio_time) >= config.audio.silence_timeout_seconds:
+                        if (
+                            last_audio_time
+                            and (now - last_audio_time)
+                            >= config.audio.silence_timeout_seconds
+                        ):
                             finalize_utterance(now, "Forced end: silence timeout")
                             continue
     except KeyboardInterrupt:

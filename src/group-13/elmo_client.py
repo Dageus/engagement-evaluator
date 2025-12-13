@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any, Dict, Optional
 
@@ -9,6 +10,8 @@ try:
     from elmo_v2_api.elmo_v2_api import ElmoV2API
 except ImportError:  # pragma: no cover - optional dependency for deployment with robot
     ElmoV2API = None
+
+logger = logging.getLogger(__name__)
 
 
 class RobotUnavailableError(RuntimeError):

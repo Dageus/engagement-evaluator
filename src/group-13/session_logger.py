@@ -19,6 +19,7 @@ class SessionTurn:
     engagement_rationale: Optional[str]
     tactic: Optional[str]
     reply_text: Optional[str]
+    reply_rationale: Optional[str]
     tts_path: Optional[str]
     vad_latency_ms: Optional[float]
     stt_latency_ms: Optional[float]

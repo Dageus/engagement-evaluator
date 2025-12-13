@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import io
+import logging
 import tempfile
 from pathlib import Path
 from typing import Optional
 
+from config import LLMConfig
 from gtts import gTTS
 
-from config import LLMConfig
+logger = logging.getLogger(__name__)
 
 
 class GTTSClient:
@@ -25,7 +27,9 @@ class GTTSClient:
         gTTS(text=text, lang=self.language, slow=self.slow).save(str(path))
         return path
 
-    def synthesize_to_tempfile(self, text: str, base_dir: Optional[Path] = None) -> Path:
+    def synthesize_to_tempfile(
+        self, text: str, base_dir: Optional[Path] = None
+    ) -> Path:
         base = base_dir or Path(tempfile.gettempdir())
         base.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(delete=False, suffix=".mp3", dir=base) as tmp:

@@ -1,17 +1,15 @@
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
-
 from config import LLMConfig
+from faster_whisper import WhisperModel
 
-try:  # Optional dependency
-    from faster_whisper import WhisperModel
-except ImportError:  # pragma: no cover - optional runtime dependency
-    WhisperModel = None
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -27,11 +25,7 @@ class SpeechToText:
     def __init__(self, config: LLMConfig):
         self.config = config
         self._model = None
-        if WhisperModel:
-            try:  # pragma: no cover - heavy runtime load
-                self._model = WhisperModel(self.config.stt_model, device="cpu")
-            except Exception:
-                self._model = None
+        self._model = WhisperModel(self.config.stt_model, device="cpu")
 
     def transcribe(self, pcm16: bytes, sample_rate: int) -> STTResult:
         start = time.time()

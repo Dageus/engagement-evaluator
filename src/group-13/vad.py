@@ -1,25 +1,21 @@
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 from typing import Optional
 
 import numpy as np
-
+import torch
 from config import AudioConfig
+from silero_vad import get_speech_timestamps, load_silero_vad
 
-try:  # Optional heavy dependency
-    import torch
-    from silero_vad import get_speech_timestamps, load_silero_vad
-except ImportError:  # pragma: no cover
-    torch = None
-    get_speech_timestamps = None
-    load_silero_vad = None
+logger = logging.getLogger(__name__)
 
 
 @dataclass
 class SpeechEvent:
-    kind: str  # "start" or "end"
+    kind: str
     timestamp: float
 
 
@@ -29,11 +25,7 @@ class VADWrapper:
     def __init__(self, config: AudioConfig):
         self.config = config
         self.model = None
-        if load_silero_vad:
-            try:  # pragma: no cover - runtime loading
-                self.model = load_silero_vad()
-            except Exception:
-                self.model = None
+        self.model = load_silero_vad()
         self._in_speech = False
 
     def process(self, pcm16: bytes) -> Optional[SpeechEvent]:

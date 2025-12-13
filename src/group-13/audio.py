@@ -1,18 +1,15 @@
 from __future__ import annotations
 
+import logging
 import queue
 import time
 from dataclasses import dataclass
 from typing import Generator, Optional
 
+import sounddevice as sd
 from config import AudioConfig
 
-try:  # Optional dependency; falls back to dummy frames when unavailable
-    import sounddevice as sd
-except ImportError:  # pragma: no cover - optional runtime dependency
-    sd = None
-
-HAS_SOUNDDEVICE = sd is not None
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -26,27 +23,27 @@ class AudioCapture:
 
     def __init__(self, config: AudioConfig):
         self.config = config
-        self._queue: "queue.Queue[AudioFrame]" = queue.Queue()
-        self._stream: Optional[sd.InputStream] = None if sd else None
+        self._queue: "queue.Queue[AudioFrame]" = queue.Queue(maxsize=50)
+        self._stream: Optional[sd.InputStream] = None
 
-    def _callback(self, indata, frames, time_info, status):  # pragma: no cover - IO side
+    def _callback(
+        self, indata, frames, time_info, status
+    ):  # pragma: no cover - IO side
         if status:
             # Status info can include underflows/overflows; ignore for now
-            pass
+            print(status)
         self._queue.put(AudioFrame(data=bytes(indata.tobytes()), timestamp=time.time()))
 
     def __enter__(self) -> "AudioCapture":
-        if sd:
-            self._stream = sd.InputStream(
-                samplerate=self.config.sample_rate,
-                channels=1,
-                blocksize=int(self.config.sample_rate * self.config.frame_ms / 1000),
-                callback=self._callback,
-                dtype="int16",
-                device=self.config.mic_device,
-            )
-            self._stream.start()
-        return self
+        self._stream = sd.InputStream(
+            samplerate=self.config.sample_rate,
+            channels=1,
+            blocksize=int(self.config.sample_rate * self.config.frame_ms / 1000),
+            callback=self._callback,
+            dtype="float32",
+            device=self.config.mic_device,
+        )
+        self._stream.start()
 
     def __exit__(self, exc_type, exc, tb) -> None:
         if self._stream:
@@ -56,8 +53,9 @@ class AudioCapture:
 
     def frames(self) -> Generator[AudioFrame, None, None]:
         """Yield captured audio frames; if sounddevice is unavailable, yield nothing."""
-        if not sd:
-            return
         while True:
-            frame = self._queue.get()
-            yield frame
+            try:
+                frame = self._queue.get(timeout=1.0)
+                yield frame
+            except queue.Empty:
+                continue

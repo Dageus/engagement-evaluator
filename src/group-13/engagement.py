@@ -5,7 +5,6 @@ from typing import Optional
 
 from config import LLMConfig
 from llm_client import GeminiClient, parse_engagement_json
-from prompts import ENGAGEMENT_SYSTEM_PROMPT
 
 
 @dataclass
@@ -22,9 +21,11 @@ class EngagementScorer:
 
     def __init__(self, config: LLMConfig, client: Optional[GeminiClient] = None):
         self.config = config
-        self.client = client or GeminiClient(config.api_key, config.engagement_model)
+        self.client = client or GeminiClient(config.api_key, config.model)
 
-    def _heuristic(self, user_text: str, previous_score: Optional[float]) -> EngagementResult:
+    def _heuristic(
+        self, user_text: str, previous_score: Optional[float]
+    ) -> EngagementResult:
         text = user_text.strip() if user_text else ""
         if not text:
             score = 5.0
@@ -39,14 +40,16 @@ class EngagementScorer:
             rationale += f" Previous score: {previous_score}."
         return EngagementResult(score=score, rationale=rationale, action_hint=hint)
 
-    def score_text(self, user_text: str, previous_score: Optional[float] = None) -> EngagementResult:
+    def score_text(
+        self, user_text: str, previous_score: Optional[float] = None
+    ) -> EngagementResult:
         if self.client and self.client.available and user_text:
             payload = {
                 "latest_user_utterance": user_text,
                 "previous_score": previous_score,
             }
             raw = self.client.generate_text(
-                ENGAGEMENT_SYSTEM_PROMPT,
+                self.config.system_prompt_path,
                 f"Rate engagement for: {payload}",
                 temperature=0.1,
             )

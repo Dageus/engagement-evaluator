@@ -3,19 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 
 from config import load_app_config
+from elmo_client import ElmoClient
 from engagement import EngagementScorer
 from playback import RobotAudioPlayer
 from response import ResponseGenerator
-from elmo_client import ElmoClient
 from tts import TTSClient
 
 
 def main() -> int:
     config = load_app_config()
     scorer = EngagementScorer(config.engagement_llm)
-    responder = ResponseGenerator(
-        config.response_llm
-    )
+    responder = ResponseGenerator(config.response_llm)
 
     elmo_client = ElmoClient(config.robot)
 

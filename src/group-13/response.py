@@ -44,10 +44,7 @@ class ResponseGenerator:
         user_text: str,
         engagement_score: float,
     ) -> ResponseResult:
-        payload = (
-            f"User text: {user_text}\n"
-            f"Engagement score: {engagement_score}\n"
-        )
+        payload = f"User text: {user_text}\nEngagement score: {engagement_score}\n"
         raw = self.client.generate_text(
             self.llm_config.system_prompt_path,
             payload,

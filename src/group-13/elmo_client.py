@@ -1,92 +1,193 @@
-from __future__ import annotations
+import subprocess
+from pathlib import Path
 
-import logging
-import time
-from typing import Any, Dict, Optional
-
+import requests
 from config import RobotConfig
-
-try:
-    from elmo_v2_api.elmo_v2_api import ElmoV2API
-except ImportError:  # pragma: no cover - optional dependency for deployment with robot
-    ElmoV2API = None
-
-logger = logging.getLogger(__name__)
-
-
-class RobotUnavailableError(RuntimeError):
-    pass
 
 
 class ElmoClient:
-    """
-    Light wrapper for ElmoV2API that respects dry-run mode and provides
-    basic status/speak/shutdown hooks for the adaptive engagement pipeline.
-    """
+    PORT: int = 8001
+    BASE_REMOTE_PATH: str = "/home/idmind/elmo-v2/src/static"
 
     def __init__(self, config: RobotConfig):
-        self.config = config
-        self._api: Optional[Any] = None
+        self.ip = config.ip
+        self.reconnect_seconds = config.reconnect_seconds
+        self.REQUEST_PATH = f"http://{config.ip}:{self.PORT}/"
+        self.GET_REQUEST_PATH = self.REQUEST_PATH + "status"
+        self.POST_COMMAND_PATH = self.REQUEST_PATH + "command"
+        self.debug = config.debug
 
-    def connect(self) -> None:
-        if self.config.dry_run:
-            return
-        if not self.config.ip:
-            raise RobotUnavailableError("Robot IP not provided.")
-        if ElmoV2API is None:
-            raise RobotUnavailableError(
-                "elmo_v2_api package is not installed; install it on the robot control machine."
-            )
-        self._api = ElmoV2API(self.config.ip, debug=True)
+    def status(self):
+        try:
+            response = requests.get(self.GET_REQUEST_PATH)
+            response.raise_for_status()
+            # Additional code will only run if the request is successful
 
-    def status(self) -> Dict[str, Any]:
-        if self.config.dry_run:
-            return {"status": "dry_run", "ip": self.config.ip}
-        if self._api is None:
-            raise RobotUnavailableError("Robot not connected.")
-        return self._api.status()
+            if self.debug:
+                print(response.json())
 
-    def say_text(self, text: str) -> None:
-        if self.config.dry_run:
-            return
-        if self._api is None:
-            raise RobotUnavailableError("Robot not connected.")
-        self._api.say(text)
+            return response.json()
 
-    def shutdown(self) -> None:
-        if self.config.dry_run:
-            return
-        if self._api is None:
-            raise RobotUnavailableError("Robot not connected.")
-        self._api.shutdown()
+        except requests.exceptions.HTTPError as error:
+            print(error)
 
-    def reboot(self) -> None:
-        if self.config.dry_run:
-            return
-        if self._api is None:
-            raise RobotUnavailableError("Robot not connected.")
-        self._api.reboot()
+    def _scp(self, local_path: str | Path, remote_subdir: str):
+        local_path = Path(local_path).expanduser().resolve()
+        remote_path = f"idmind@{self.ip}:{self.BASE_REMOTE_PATH}/{remote_subdir}"
 
-    def ensure_connected(self, retries: int = 3, backoff_seconds: float = 2.0) -> None:
-        if self.config.dry_run:
-            return
-        attempt = 0
-        while attempt <= retries:
-            try:
-                self.connect()
-                return
-            except RobotUnavailableError:
-                attempt += 1
-                if attempt > retries:
-                    raise
-                time.sleep(backoff_seconds)
+        subprocess.run(
+            ["scp", "-r", str(local_path), remote_path],
+            check=True,
+        )
 
-    def close(self) -> None:
-        self._api = None
+    def upload_image(self, image_path: str | Path):
+        """Upload an image or gif to static/images"""
+        self._scp(image_path, "images")
 
-    def __enter__(self) -> "ElmoClient":
-        self.connect()
-        return self
+        return f"{self.BASE_REMOTE_PATH}/images/{image_path}"
 
-    def __exit__(self, exc_type, exc, tb) -> None:
-        self.close()
+    def upload_video(self, video_path: str | Path):
+        """Upload a video to static/videos"""
+        self._scp(video_path, "videos")
+
+        return f"{self.BASE_REMOTE_PATH}/videos/{video_path}"
+
+    def upload_sound(self, sound_path: str | Path):
+        """Upload a sound file to static/sounds"""
+        self._scp(sound_path, "sounds")
+
+        return f"{self.BASE_REMOTE_PATH}/sounds/{sound_path}"
+
+    def upload_icon(self, icon_path: str | Path):
+        """Upload a 13x13 icon (image or gif) to static/icons"""
+        self._scp(icon_path, "icons")
+
+        return f"{self.BASE_REMOTE_PATH}/icons/{icon_path}"
+
+    def enable_behavior(self, name, control):
+        command = {
+            "op": "enable_behaviour",
+            "name": name,
+            "control": control,
+        }
+        self.post_command(command)
+
+    def set_pan_torque(self, control):
+        command = {
+            "op": "set_pan_torque",
+            "control": control,
+        }
+        self.post_command(command)
+
+    def set_pan(self, angle):
+        command = {
+            "op": "set_pan",
+            "angle": angle,
+        }
+        self.post_command(command)
+
+    def set_tilt_torque(self, control):
+        command = {
+            "op": "set_tilt_torque",
+            "control": control,
+        }
+        self.post_command(command)
+
+    def set_tilt(self, angle):
+        command = {
+            "op": "set_tilt",
+            "angle": angle,
+        }
+        self.post_command(command)
+
+    def play_sound(self, name):
+        command = {
+            "op": "play_sound",
+            "name": name,
+        }
+        self.post_command(command)
+
+    def play_audio(self, name):
+        command = {
+            "op": "play_audio",
+            "name": name,
+        }
+        self.post_command(command)
+
+    def set_volume(self, volume):
+        command = {
+            "op": "set_volume",
+            "volume": volume,
+        }
+        self.post_command(command)
+
+    def start_recording(self):
+        command = {
+            "op": "start_recording",
+        }
+        self.post_command(command)
+
+    def stop_recording(self):
+        command = {
+            "op": "stop_recording",
+        }
+        self.post_command(command)
+
+    def set_screen(self, image="", video="", text="", url=""):
+        command = {
+            "op": "set_screen",
+            "image": image,
+            "video": video,
+            "text": text,
+            "url": url,
+        }
+        self.post_command(command)
+
+    def update_leds(self, colors):
+        command = {
+            "op": "update_leds",
+            "colors": colors,
+        }
+        self.post_command(command)
+
+    def update_leds_icon(self, name):
+        command = {
+            "op": "update_leds_icon",
+            "name": name,
+        }
+        self.post_command(command)
+
+    def start_video_recording(self):
+        command = {
+            "op": "start_video_recording",
+        }
+        self.post_command(command)
+
+    def stop_video_recording(self):
+        command = {
+            "op": "stop_video_recording",
+        }
+        self.post_command(command)
+
+    def reboot(self):
+        command = {
+            "op": "reboot",
+        }
+        self.post_command(command)
+
+    def shutdown(self):
+        command = {
+            "op": "shutdown",
+        }
+        self.post_command(command)
+
+    def post_command(self, command):
+        try:
+            response = requests.post(self.POST_COMMAND_PATH, json=command)
+            response.raise_for_status()
+            # Additional code will only run if the request is successful
+
+            if self.debug:
+                print(response.json())
+        except requests.exceptions.HTTPError as error:
+            print(error)

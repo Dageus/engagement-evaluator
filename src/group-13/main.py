@@ -8,14 +8,14 @@ from typing import Optional
 from audio import AudioCapture
 from config import AppConfig, RobotConfig, load_app_config
 from dialogue_state import DialogueState
-from elmo_client import ElmoClient, RobotUnavailableError
+from elmo_client import ElmoClient
 from engagement import EngagementScorer
+from playback import RobotAudioPlayer
 from response import ResponseGenerator
 from session_logger import SessionLogger, SessionTurn
 from stt import STTClient
 from tts import TTSClient
 from vad import VADWrapper
-from playback import RobotAudioPlayer
 
 
 def bootstrap_session(config: AppConfig) -> SessionLogger:
@@ -35,13 +35,8 @@ def maybe_connect_robot(robot_config: RobotConfig) -> Optional[ElmoClient]:
         print("Robot connection skipped (dry-run).")
         return None
     client = ElmoClient(robot_config)
-    try:
-        client.ensure_connected()
-        status = client.status()
-        print(f"Elmo status: {status}")
-    except RobotUnavailableError as exc:
-        print(f"Robot unavailable: {exc}")
-        return None
+    status = client.status()
+    print(f"Elmo status: {status}")
     return client
 
 
@@ -177,8 +172,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         traceback.print_exc()
     finally:
         if robot_client:
-            robot_client.close()
-    print(f"Session ready. Starter prompt path: {config.response_llm.system_prompt_path}")
+            robot_client.shutdown()
+    print(
+        f"Session ready. Starter prompt path: {config.response_llm.system_prompt_path}"
+    )
     return 0
 
 

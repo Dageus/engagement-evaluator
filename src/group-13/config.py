@@ -61,10 +61,12 @@ class TTSConfig:
     model: str = DEFAULT_TTS_MODEL
     language: str = DEFAULT_TTS_LANGUAGE
 
+
 @dataclass
 class STTConfig:
     model: str = DEFAULT_STT_MODEL
     device: str = DEFAULT_STT_DEVICE
+
 
 @dataclass
 class AudioConfig:
@@ -78,7 +80,7 @@ class AudioConfig:
 @dataclass
 class LLMConfig:
     model: str = DEFAULT_RESPONSE_MODEL
-    system_prompt_path : str = ""
+    system_prompt_path: str = ""
     api_key: Optional[str] = None
 
 
@@ -86,6 +88,7 @@ class LLMConfig:
 class RobotConfig:
     ip: Optional[str] = None
     protocol: str = "http"
+    debug: bool = False
     dry_run: bool = True
     reconnect_seconds: float = DEFAULT_ROBOT_RECONNECT_SECONDS
 
@@ -143,7 +146,9 @@ def load_app_config() -> AppConfig:
             "RESPONSE_MODEL",
             DEFAULT_RESPONSE_MODEL,
         ),
-        system_prompt_path=os.getenv("RESPONSE_SYSTEM_PROMPT_PATH", DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH),
+        system_prompt_path=os.getenv(
+            "RESPONSE_SYSTEM_PROMPT_PATH", DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH
+        ),
         api_key=os.getenv("GEMINI_API_KEY"),
     )
 
@@ -152,7 +157,9 @@ def load_app_config() -> AppConfig:
             "RESPONSE_MODEL",
             DEFAULT_RESPONSE_MODEL,
         ),
-        system_prompt_path=os.getenv("ENGAGEMENT_SYSTEM_PROMPT_PATH", DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH),
+        system_prompt_path=os.getenv(
+            "ENGAGEMENT_SYSTEM_PROMPT_PATH", DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH
+        ),
         api_key=os.getenv("GEMINI_API_KEY"),
     )
 
@@ -163,7 +170,7 @@ def load_app_config() -> AppConfig:
 
     tts = TTSConfig(
         model=os.getenv("TTS_MODEL", DEFAULT_TTS_MODEL),
-        language=os.getenv("TTS_LANGUAGE", DEFAULT_TTS_LANGUAGE)
+        language=os.getenv("TTS_LANGUAGE", DEFAULT_TTS_LANGUAGE),
     )
 
     robot_ip_arg = os.getenv("ROBOT_IP")
@@ -171,6 +178,7 @@ def load_app_config() -> AppConfig:
         ip=robot_ip_arg,
         protocol=os.getenv("ROBOT_PROTOCOL", RobotConfig.protocol),
         dry_run=robot_ip_arg is not None,
+        debug=eval(os.getenv("DEBUG", "False")),
         reconnect_seconds=_env_float(
             "ROBOT_RECONNECT_SECONDS", DEFAULT_ROBOT_RECONNECT_SECONDS
         ),

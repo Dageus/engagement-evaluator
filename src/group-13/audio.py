@@ -44,6 +44,7 @@ class AudioCapture:
             device=self.config.mic_device,
         )
         self._stream.start()
+        return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
         if self._stream:

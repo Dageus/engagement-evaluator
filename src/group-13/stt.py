@@ -4,9 +4,9 @@ import logging
 import time
 from dataclasses import dataclass
 from typing import Optional
-from config import STTConfig
 
 import numpy as np
+from config import STTConfig
 from faster_whisper import WhisperModel
 
 logger = logging.getLogger(__name__)

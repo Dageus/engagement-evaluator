@@ -24,10 +24,12 @@ DEFAULT_RESPONSE_MODEL = "gemini-2.5-flash"
 DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH = "ResponseLLMSystemPrompt.md"
 
 DEFAULT_TTS_MODEL = "gtts"
-DEFAULT_TTS_LANGUAGE = "en"
 
 DEFAULT_STT_MODEL = "faster-whisper-small"
 DEFAULT_STT_DEVICE = "cpu"
+DEFAULT_STT_TEMPERATURE = "0.0"
+
+DEFAULT_LANGUAGE = "en"
 
 DEFAULT_VAD_MODEL = "silero-vad"
 
@@ -59,13 +61,15 @@ def _env_float(name: str, default: float) -> float:
 @dataclass
 class TTSConfig:
     model: str = DEFAULT_TTS_MODEL
-    language: str = DEFAULT_TTS_LANGUAGE
+    language: str = DEFAULT_LANGUAGE
 
 
 @dataclass
 class STTConfig:
     model: str = DEFAULT_STT_MODEL
     device: str = DEFAULT_STT_DEVICE
+    language: str = DEFAULT_LANGUAGE
+    temperature: str = DEFAULT_STT_TEMPERATURE
 
 
 @dataclass
@@ -166,11 +170,13 @@ def load_app_config() -> AppConfig:
     stt = STTConfig(
         model=os.getenv("STT_MODEL", DEFAULT_STT_MODEL),
         device=os.getenv("STT_DEVICE", DEFAULT_STT_DEVICE),
+        language=os.getenv("LANGUAGE", DEFAULT_LANGUAGE),
+        temperature=eval(os.getenv("STT_TEMPERATURE", DEFAULT_STT_TEMPERATURE))
     )
 
     tts = TTSConfig(
         model=os.getenv("TTS_MODEL", DEFAULT_TTS_MODEL),
-        language=os.getenv("TTS_LANGUAGE", DEFAULT_TTS_LANGUAGE),
+        language=os.getenv("TTS_LANGUAGE", DEFAULT_LANGUAGE),
     )
 
     robot_ip_arg = os.getenv("ROBOT_IP")

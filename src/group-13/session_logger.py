@@ -12,17 +12,33 @@ from config import LoggingConfig
 
 @dataclass
 class SessionTurn:
+    # --- Context ---
+    turn_id: int
     timestamp: float
+
+    # --- Inputs ---
     user_text: Optional[str]
-    stt_confidence: Optional[float]
-    engagement_score: Optional[float]
-    engagement_rationale: Optional[str]
-    reply_text: Optional[str]
-    reply_rationale: Optional[str]
-    tts_path: Optional[str]
-    vad_latency_ms: Optional[float]
+    user_audio_duration: float
+
+    # --- Experimental Metrics (DVs) ---
+    user_response_latency: Optional[float]
+
+    # --- System Performance ---
     stt_latency_ms: Optional[float]
-    reply_latency_ms: Optional[float]
+    processing_latency_ms: float
+
+    # --- Cognition (The "Blackbox") ---
+    engagement_score: float
+    engagement_rationale: str
+
+    # --- Experimental Condition (IV) ---
+    suggested_strategy: str
+    applied_strategy: str
+
+    # --- Outputs ---
+    reply_text: str
+    tts_path: Optional[str]
+
     notes: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:

@@ -18,10 +18,11 @@ DEFAULT_MAX_UTTERANCE_SECONDS = 8.0
 DEFAULT_SILENCE_TIMEOUT_SECONDS = 1.2
 
 DEFAULT_ENGAGEMENT_MODEL = "gemini-2.5-flash"
-DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH = "EngagementLLMSystemPrompt.md"
+DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH = ""
 
 DEFAULT_RESPONSE_MODEL = "gemini-2.5-flash"
-DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH = "ResponseLLMSystemPrompt.md"
+DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH = "SystemPromptDialogue.txt"
+DEFAULT_CONTROL_SYSTEM_PROMPT_PATH = "SystemPromptControl.txt"
 
 DEFAULT_TTS_MODEL = "gtts"
 
@@ -150,9 +151,7 @@ def load_app_config() -> AppConfig:
             "RESPONSE_MODEL",
             DEFAULT_RESPONSE_MODEL,
         ),
-        system_prompt_path=os.getenv(
-            "RESPONSE_SYSTEM_PROMPT_PATH", DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH
-        ),
+        system_prompt_path=DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH if os.getenv("ENVIRONMENT", "ENGAGEMENT") == "ENGAGEMENT" else DEFAULT_CONTROL_SYSTEM_PROMPT_PATH,
         api_key=os.getenv("GEMINI_API_KEY"),
     )
 

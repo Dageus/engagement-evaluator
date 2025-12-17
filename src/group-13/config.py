@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+import dotenv
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_SAMPLE_RATE = 16_000
@@ -133,6 +135,9 @@ class AppConfig:
 
 
 def load_app_config() -> AppConfig:
+
+    dotenv.load_dotenv()
+
     audio = AudioConfig(
         sample_rate=_env_int("AUDIO_SAMPLE_RATE", DEFAULT_SAMPLE_RATE),
         frame_ms=_env_int("AUDIO_FRAME_MS", DEFAULT_FRAME_MS),
@@ -202,6 +207,7 @@ def load_app_config() -> AppConfig:
         logging=logging,
     )
 
+    print("Returning App config as ", appConfig.to_dict())
     logger.debug("Returning App config as ", appConfig.to_dict())
 
     return appConfig

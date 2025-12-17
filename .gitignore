@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 src/group-13/.env
 .env
+tts_test/

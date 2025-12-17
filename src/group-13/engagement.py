@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+import os
 from typing import Optional
 
-from config import LLMConfig
-from llm_client import GeminiClient, parse_engagement_json
+from config import LLMConfig, load_app_config
+from llm_client import GeminiClient
 
 logger = logging.getLogger(__name__)
 
@@ -26,29 +27,25 @@ class EngagementScorer:
         self.config = config
         self.client = GeminiClient(config.api_key, config.model)
 
-    def _heuristic(
-        self, user_text: str, previous_score: Optional[float]
-    ) -> EngagementResult:
-        text = user_text.strip() if user_text else ""
+    def _heuristic(self, user_text: str, previous_score: Optional[int]) -> EngagementResult:
+        """Fallback if LLM fails."""
+        text = user_text.strip()
         if not text:
-            score = 5.0
-            rationale = "No speech detected; treating as disengaged."
-            hint = "re-engage_greeting"
+            return EngagementResult(1, "Silence (Heuristic)", "Explicit Repair")
+
+        words = len(text.split())
+        if words <= 1:
+            return EngagementResult(2, "One-word answer (Heuristic)", "Implicit Repair")
+        elif words <= 3:
+            return EngagementResult(3, "Short answer (Heuristic)", "Implicit Repair")
         else:
-            length = len(text.split())
-            score = min(100.0, 40.0 + length * 5.0)
-            rationale = f"Heuristic score based on utterance length ({length} words)."
-            hint = "follow_up_question" if score < 60 else "acknowledge_and_ask"
-
-        if previous_score is not None:
-            rationale += f" (Previous: {previous_score})"
-
-        return EngagementResult(score=score, rationale=rationale, action_hint=hint)
+            return EngagementResult(4, "Detailed answer (Heuristic)", "Maintain Flow")
 
     def score_text(
-        self, user_text: str, previous_score: Optional[float] = None
+        self, user_text: str, previous_score: Optional[int] = None
     ) -> EngagementResult:
         if self.client and user_text:
+
             # Construct a clear payload for the LLM
             logger.debug(
                 "EngagementScorer: preparing LLM call for engagement scoring."
@@ -65,38 +62,76 @@ class EngagementScorer:
                 payload,
             )
 
-            # Use JSON mode for reliable parsing
             raw = self.client.generate_text(
-                self.config.system_prompt_path,
-                f"Analyze this interaction: {payload}",
-                temperature=0.1,  # Low temp for consistent scoring
-                json_mode=True,  # FORCE JSON OUTPUT
+                "SystemPrompts/" + self.config.system_prompt_path,
+                f"Input: {payload}",
+                temperature=0.1,
+                json_mode=False,
             )
 
-            parsed = parse_engagement_json(raw) if raw else None
-
-            if parsed and isinstance(parsed, dict):
+            if raw:
                 try:
-                    result = EngagementResult(
-                        score=float(parsed.get("score_0_100", 0.0)),
-                        rationale=str(parsed.get("rationale", "No rationale provided")),
-                        action_hint=str(parsed.get("action_hint", "neutral")),
-                    )
-                    logger.debug(
-                        "EngagementScorer: parsed LLM engagement result: score=%s "
-                        "action_hint=%s rationale=%s",
-                        result.score,
-                        result.action_hint,
-                        result.rationale,
-                    )
-                    return result
-                except (ValueError, TypeError) as e:
-                    logger.warning(f"Malformed JSON fields from LLM: {e}")
-                    pass
-            else:
-                logger.warning(
-                    "LLM returned empty or invalid JSON; falling back to heuristic."
-                )
+                    parts = raw.strip().split(";")
+
+                    if len(parts) >= 2:
+                        score_str = parts[0].strip()
+                        strategy_str = parts[1].strip()
+
+                        rationale_str = ""
+                        if len(parts) == 3:
+                            rationale_str = parts[2].strip() if len(parts) > 2 else "Rationale suppressed by prompt."
+
+                        score = int(score_str)
+                        score = max(1, min(5, score))
+
+                        return EngagementResult(
+                            score=score,
+                            rationale=rationale_str, 
+                            action_hint=strategy_str
+                        )
+                    else:
+                        logger.warning(f"LLM output format error. Got: {raw}")
+                except ValueError:
+                    logger.warning(f"Could not parse score integer from: {raw}")
 
         logger.debug("EngagementScorer: using heuristic engagement scorer.")
         return self._heuristic(user_text, previous_score)
+
+if __name__ == "__main__":
+
+    config = load_app_config()
+
+    logging.basicConfig(level=logging.DEBUG)
+
+    full_path = "SystemPrompts/" + config.engagement_llm.system_prompt_path
+    print(full_path)
+    if not os.path.exists(full_path):
+        print("ERROR WITH SYSTEM PROMPT")
+        exit()
+
+    test_cases = [
+        ("Wow, that is so interesting! Tell me more about the robot's sensors.", 5),
+        ("I don't know.", 3),
+        ("Can you stop talking now? I'm bored.", 1)
+    ]
+
+    scorer = EngagementScorer(config=config.engagement_llm)
+
+    print("\n" + "="*50)
+    print("ENGAGEMENT SCORER TEST")
+    print("="*50)
+
+    for utterance, prev_score in test_cases:
+        print(f"\nTESTING UTTERANCE: '{utterance}'")
+        print(f"PREVIOUS SCORE: {prev_score}")
+
+        try:
+            result = scorer.score_text(utterance, previous_score=prev_score)
+
+            print(f"RESULT SCORE:    {result.score}")
+            print(f"ACTION HINT:     {result.action_hint}")
+            print(f"RATIONALE:       {result.rationale}")
+        except Exception as e:
+            print(f"FAILED: {e}")
+
+        print("-" * 30)

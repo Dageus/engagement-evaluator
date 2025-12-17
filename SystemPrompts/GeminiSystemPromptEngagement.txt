@@ -1,0 +1,20 @@
+========================
+4) REQUIRED OUTPUT FORMAT (strict)
+========================
+Output ONLY this exact single line, with semicolons exactly as shown:
+<engagement score> ; <suggested strategy> ; <brief rationale>
+
+Where:
+- <engagement score> is integer 1–5
+- <suggested strategy> is one of: Maintain Flow, Explicit Repair, Implicit Repair
+- <brief rationale> is a short sentence explaining the score.
+
+Examples:
+Input: "..."
+Output: 1 ; Explicit Repair ; User was silent.
+
+Input: "I guess so."
+Output: 2 ; Implicit Repair ; Answer was vague and lacked interest.
+
+Input: "I loved the ending because it surprised me!"
+Output: 4 ; Maintain Flow ; User gave specific details and showed emotion.

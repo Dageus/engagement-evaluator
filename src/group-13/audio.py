@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import logging
 import queue
+import sys
 import time
+import numpy as np
 from dataclasses import dataclass
 from typing import Generator, Optional
 
 import sounddevice as sd
-from config import AudioConfig
+from config import AudioConfig, load_app_config
 
 logger = logging.getLogger(__name__)
 
@@ -61,3 +63,24 @@ class AudioCapture:
                 yield frame
             except queue.Empty:
                 continue
+
+if __name__=="__main__":
+    config = load_app_config()
+    print(f"Opening stream: {config.audio.sample_rate}Hz, {config.audio.frame_ms}ms frames")
+    print("Speak into the microphone! (Press Ctrl+C to stop)")
+
+    try:
+        with AudioCapture(config.audio) as capture:
+            for frame in capture.frames():
+                samples = np.frombuffer(frame.data, dtype=np.float32)
+
+                volume = np.sqrt(np.mean(samples**2))
+
+                bar_len = int(volume * 100) 
+                bar = "#" * bar_len
+
+                sys.stdout.write(f"\rVolume: |{bar:<50}| {volume:.4f}")
+                sys.stdout.flush()
+
+    except KeyboardInterrupt:
+        print("\nTest finished.")

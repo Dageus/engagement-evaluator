@@ -26,7 +26,7 @@ DEFAULT_CONTROL_SYSTEM_PROMPT_PATH = "SystemPromptControl.txt"
 
 DEFAULT_TTS_MODEL = "gtts"
 
-DEFAULT_STT_MODEL = "faster-whisper-small"
+DEFAULT_STT_MODEL = "small.en"
 DEFAULT_STT_DEVICE = "cpu"
 DEFAULT_STT_TEMPERATURE = "0.0"
 

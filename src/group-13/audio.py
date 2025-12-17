@@ -11,7 +11,6 @@ from config import AudioConfig
 
 logger = logging.getLogger(__name__)
 
-
 @dataclass
 class AudioFrame:
     data: bytes
@@ -43,11 +42,13 @@ class AudioCapture:
             dtype="float32",
             device=self.config.mic_device,
         )
+        logger.debug("Starting audio stream...")
         self._stream.start()
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
         if self._stream:
+            logger.debug("Exiting audio stream...")
             self._stream.stop()
             self._stream.close()
             self._stream = None

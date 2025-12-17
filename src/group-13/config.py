@@ -194,7 +194,7 @@ def load_app_config() -> AppConfig:
         session_id=os.getenv("SESSION_ID", uuid.uuid4().hex),
     )
 
-    return AppConfig(
+    appConfig = AppConfig(
         audio=audio,
         response_llm=response_llm,
         engagement_llm=engagement_llm,
@@ -203,3 +203,7 @@ def load_app_config() -> AppConfig:
         robot=robot,
         logging=logging,
     )
+
+    logger.debug("Returning App config as ", repr(appConfig))
+
+    return appConfig

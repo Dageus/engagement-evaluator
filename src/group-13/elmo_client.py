@@ -1,9 +1,11 @@
+import logging
 import subprocess
 from pathlib import Path
 
 import requests
 from config import RobotConfig
 
+logger = logging.getLogger(__name__)
 
 class ElmoClient:
     PORT: int = 8001
@@ -34,6 +36,8 @@ class ElmoClient:
     def _scp(self, local_path: str | Path, remote_subdir: str):
         local_path = Path(local_path).expanduser().resolve()
         remote_path = f"idmind@{self.ip}:{self.BASE_REMOTE_PATH}/{remote_subdir}"
+
+        logger.debug(f"Copying {local_path} to {remote_path}...")
 
         subprocess.run(
             ["scp", "-r", str(local_path), remote_path],

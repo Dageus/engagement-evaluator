@@ -50,12 +50,20 @@ class EngagementScorer:
     ) -> EngagementResult:
         if self.client and user_text:
             # Construct a clear payload for the LLM
+            logger.debug(
+                "EngagementScorer: preparing LLM call for engagement scoring."
+            )
             payload = {
                 "latest_user_utterance": user_text,
                 "previous_engagement_score": previous_score
                 if previous_score
                 else "N/A",
             }
+
+            logger.debug(
+                "EngagementScorer: payload for engagement LLM: %s",
+                payload,
+            )
 
             # Use JSON mode for reliable parsing
             raw = self.client.generate_text(
@@ -69,11 +77,19 @@ class EngagementScorer:
 
             if parsed and isinstance(parsed, dict):
                 try:
-                    return EngagementResult(
+                    result = EngagementResult(
                         score=float(parsed.get("score_0_100", 0.0)),
                         rationale=str(parsed.get("rationale", "No rationale provided")),
                         action_hint=str(parsed.get("action_hint", "neutral")),
                     )
+                    logger.debug(
+                        "EngagementScorer: parsed LLM engagement result: score=%s "
+                        "action_hint=%s rationale=%s",
+                        result.score,
+                        result.action_hint,
+                        result.rationale,
+                    )
+                    return result
                 except (ValueError, TypeError) as e:
                     logger.warning(f"Malformed JSON fields from LLM: {e}")
                     pass
@@ -82,4 +98,5 @@ class EngagementScorer:
                     "LLM returned empty or invalid JSON; falling back to heuristic."
                 )
 
+        logger.debug("EngagementScorer: using heuristic engagement scorer.")
         return self._heuristic(user_text, previous_score)

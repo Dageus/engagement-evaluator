@@ -10,12 +10,23 @@ from google.generativeai.types import HarmBlockThreshold, HarmCategory
 logger = logging.getLogger(__name__)
 
 
+def _preview(text: Any, max_len: int = 300) -> str:
+    """Return a safe, truncated preview string for debug prints."""
+    if text is None:
+        return "None"
+    s = str(text)
+    if len(s) <= max_len:
+        return s
+    return s[:max_len] + "... [truncated]"
+
+
 class GeminiClient:
     def __init__(self, api_key: Optional[str], model_name: str):
         if not api_key:
             logger.warning("No API key provided for GeminiClient. LLM calls will fail.")
         else:
             genai.configure(api_key=api_key)
+            logger.info("Configured Gemini client with model '%s'.", model_name)
 
         self.model_name = model_name
         self._system_prompt_cache: dict[str, str] = {}
@@ -52,6 +63,23 @@ class GeminiClient:
         """
         system_instruction = self._load_system_prompt(system_prompt_path)
 
+        logger.debug(
+            "GeminiClient.generate_text call: model=%s json_mode=%s temperature=%s "
+            "system_prompt_path=%s",
+            self.model_name,
+            json_mode,
+            temperature,
+            system_prompt_path,
+        )
+        logger.debug(
+            "GeminiClient.generate_text system_instruction preview:\n%s",
+            _preview(system_instruction),
+        )
+        logger.debug(
+            "GeminiClient.generate_text user_payload preview:\n%s",
+            _preview(user_payload),
+        )
+
         # Initialize model with system instruction
         # Note: We re-init here because system_instruction is set at init time in the Python SDK.
         # This is lightweight.
@@ -77,7 +105,12 @@ class GeminiClient:
                     HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: HarmBlockThreshold.BLOCK_NONE,
                 },
             )
-            return response.text
+            text = response.text
+            logger.debug(
+                "GeminiClient.generate_text raw LLM response preview:\n%s",
+                _preview(text),
+            )
+            return text
         except Exception as e:
             logger.error(f"Gemini generation failed: {e}")
             return None

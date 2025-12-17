@@ -43,10 +43,16 @@ class ResponseGenerator:
     def generate(
         self, user_text: str, engagement_score: float, action_hint: str = ""
     ) -> ResponseResult:
+        logger.debug("ResponseGenerator: preparing LLM call for reply generation.")
         payload = (
             f"User text: {user_text}\n"
             f"Engagement score: {engagement_score}\n"
             f"Recommended Action: {action_hint}"
+        )
+
+        logger.debug(
+            "ResponseGenerator: payload for response LLM:\n%s",
+            payload,
         )
 
         # TODO: resolve the path to the SystemPrompts dir
@@ -64,4 +70,11 @@ class ResponseGenerator:
                 "error", "I'm having trouble thinking right now. Can you repeat that?"
             )
 
-        return self.parse_response_text(raw)
+        result = self.parse_response_text(raw)
+        logger.debug(
+            "ResponseGenerator: parsed response result: applied_action=%s "
+            "reply_text=%s",
+            result.applied_action,
+            result.reply_text,
+        )
+        return result

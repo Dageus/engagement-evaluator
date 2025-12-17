@@ -47,5 +47,10 @@ class STTClient:
         text = " ".join(seg.text.strip() for seg in segments)
         confidence = getattr(info, "language_probability", None)
         latency_ms = (time.time() - start) * 1000
-
+        logger.debug(
+            "STT: transcription complete: text=%r confidence=%s latency_ms=%.1f",
+            text,
+            confidence,
+            latency_ms,
+        )
         return STTResult(text=text, confidence=confidence, latency_ms=latency_ms)

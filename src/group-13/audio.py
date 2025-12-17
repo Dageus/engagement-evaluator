@@ -40,7 +40,7 @@ class AudioCapture:
             blocksize=int(self.config.sample_rate * self.config.frame_ms / 1000),
             callback=self._callback,
             dtype="float32",
-            device=self.config.mic_device,
+            device=None,
         )
         logger.debug("Starting audio stream...")
         self._stream.start()

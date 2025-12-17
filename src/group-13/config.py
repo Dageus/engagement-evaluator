@@ -18,7 +18,7 @@ DEFAULT_MAX_UTTERANCE_SECONDS = 8.0
 DEFAULT_SILENCE_TIMEOUT_SECONDS = 1.2
 
 DEFAULT_ENGAGEMENT_MODEL = "gemini-2.5-flash"
-DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH = ""
+DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH = "SystemPromptEvaluator.txt"
 
 DEFAULT_RESPONSE_MODEL = "gemini-2.5-flash"
 DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH = "SystemPromptDialogue.txt"
@@ -75,7 +75,6 @@ class STTConfig:
 
 @dataclass
 class AudioConfig:
-    mic_device: Optional[str] = None
     sample_rate: int = DEFAULT_SAMPLE_RATE
     frame_ms: int = DEFAULT_FRAME_MS
     max_utterance_seconds: float = DEFAULT_MAX_UTTERANCE_SECONDS
@@ -135,7 +134,6 @@ class AppConfig:
 
 def load_app_config() -> AppConfig:
     audio = AudioConfig(
-        mic_device=os.getenv("MIC_DEVICE"),
         sample_rate=_env_int("AUDIO_SAMPLE_RATE", DEFAULT_SAMPLE_RATE),
         frame_ms=_env_int("AUDIO_FRAME_MS", DEFAULT_FRAME_MS),
         max_utterance_seconds=_env_float(
@@ -152,7 +150,7 @@ def load_app_config() -> AppConfig:
             DEFAULT_RESPONSE_MODEL,
         ),
         system_prompt_path=DEFAULT_RESPONSE_SYSTEM_PROMPT_PATH if os.getenv("ENVIRONMENT", "ENGAGEMENT") == "ENGAGEMENT" else DEFAULT_CONTROL_SYSTEM_PROMPT_PATH,
-        api_key=os.getenv("GEMINI_API_KEY"),
+        api_key=os.getenv("ENGAGEMENT_API_KEY"),
     )
 
     engagement_llm = LLMConfig(
@@ -163,7 +161,7 @@ def load_app_config() -> AppConfig:
         system_prompt_path=os.getenv(
             "ENGAGEMENT_SYSTEM_PROMPT_PATH", DEFAULT_ENGAGEMENT_SYSTEM_PROMPT_PATH
         ),
-        api_key=os.getenv("GEMINI_API_KEY"),
+        api_key=os.getenv("DIALOGUE_API_KEY"),
     )
 
     stt = STTConfig(
@@ -204,6 +202,6 @@ def load_app_config() -> AppConfig:
         logging=logging,
     )
 
-    logger.debug("Returning App config as ", repr(appConfig))
+    logger.debug("Returning App config as ", appConfig.to_dict())
 
     return appConfig

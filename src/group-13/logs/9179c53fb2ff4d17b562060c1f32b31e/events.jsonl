@@ -1,2 +1,0 @@
-{"timestamp": 1765985110.797615, "event": "session_init", "payload": {"dry_run": false}}
-{"timestamp": 1765985110.833824, "event": "error", "payload": {"where": "robot_connect", "type": "ConnectionError", "message": "HTTPConnectionPool(host='none', port=8001): Max retries exceeded with url: /status (Caused by NameResolutionError(\"HTTPConnection(host='none', port=8001): Failed to resolve 'none' ([Errno 8] nodename nor servname provided, or not known)\"))"}}

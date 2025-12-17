@@ -110,6 +110,14 @@ To run the project:
 poetry run python src/group-13/main.py
 ```
 
+Be sure to populate the following environment variables:
+
+- `ENGAGEMENT_API_KEY`: Your Gemini API key for the Engagement Evaluator model
+
+- `DIALOGUE_API_KEY`: Your Gemini API key for the Dialogue model
+
+- `ENVIRONMENT`: can be either `ENGAGEMENT` or `CONTROL`, depending on the hypothesis being tested (defaults to `ENGAGEMENT`)
+
 ## Repository Layout
 
 - `src/group-13/vad.py`: VAD prototype using Silero.

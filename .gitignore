@@ -4,3 +4,4 @@ __pycache__/
 src/group-13/.env
 .env
 tts_test/
+logs/

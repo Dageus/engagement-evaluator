@@ -35,13 +35,18 @@ class AudioCapture:
             print(status)
         self._queue.put(AudioFrame(data=bytes(indata.tobytes()), timestamp=time.time()))
 
+    def clear(self):
+        """Discard all currently buffered audio frames."""
+        with self._queue.mutex:
+            self._queue.queue.clear()
+
     def __enter__(self) -> "AudioCapture":
         self._stream = sd.InputStream(
             samplerate=self.config.sample_rate,
             channels=1,
             blocksize=int(self.config.sample_rate * self.config.frame_ms / 1000),
             callback=self._callback,
-            dtype="float32",
+            dtype="int16",
             device=None,
         )
         logger.debug("Starting audio stream...")

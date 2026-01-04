@@ -30,9 +30,11 @@ class VADWrapper:
         self.model = load_silero_vad()
         self._in_speech = False
         
-        # Hyperparameters for "Human-like" listening
-        self.threshold_start = 0.5  # Probability to START listening
-        self.threshold_end = 0.3    # Probability to STOP listening (Hysteresis)
+        self.threshold = 0.5
+        
+        # 32ms frames. 20 frames ≈ 640ms of silence required to stop.
+        self.min_silence_frames = 20 
+        self.silence_counter = 0
 
     def process(self, pcm16: bytes) -> Optional[SpeechEvent]:
         """
@@ -57,20 +59,40 @@ class VADWrapper:
             speech_prob = self.model(tensor, self.config.sample_rate).item()
 
         now = time.time()
+
+        if speech_prob >= self.threshold:
+            # SPEECH DETECTED
+            self.silence_counter = 0 # Reset silence counter
+            
+            if not self._in_speech:
+                self._in_speech = True
+                return SpeechEvent(kind="start", timestamp=now)
+        
+        else:
+            # SILENCE DETECTED
+            if self._in_speech:
+                # Don't stop immediately! Count the frames of silence.
+                self.silence_counter += 1
+                
+                # Only trigger END if we have seen enough consecutive silence frames
+                if self.silence_counter >= self.min_silence_frames:
+                    self._in_speech = False
+                    self.silence_counter = 0
+                    return SpeechEvent(kind="end", timestamp=now)
         
         # 3. State Machine with Hysteresis
         # CASE A: Silence -> Speech
-        if not self._in_speech and speech_prob >= self.threshold_start:
-            self._in_speech = True
-            logger.debug(f"VAD: Speech START (prob {speech_prob:.2f})")
-            return SpeechEvent(kind="start", timestamp=now)
-
-        # CASE B: Speech -> Silence
-        # We use a lower threshold to exit, so we don't cut off quiet endings
-        elif self._in_speech and speech_prob < self.threshold_end:
-            self._in_speech = False
-            logger.debug(f"VAD: Speech END (prob {speech_prob:.2f})")
-            return SpeechEvent(kind="end", timestamp=now)
+        # if not self._in_speech and speech_prob >= self.threshold_start:
+        #     self._in_speech = True
+        #     logger.debug(f"VAD: Speech START (prob {speech_prob:.2f})")
+        #     return SpeechEvent(kind="start", timestamp=now)
+        #
+        # # CASE B: Speech -> Silence
+        # # We use a lower threshold to exit, so we don't cut off quiet endings
+        # elif self._in_speech and speech_prob < self.threshold_end:
+        #     self._in_speech = False
+        #     logger.debug(f"VAD: Speech END (prob {speech_prob:.2f})")
+        #     return SpeechEvent(kind="end", timestamp=now)
 
         return None
 
@@ -79,6 +101,7 @@ class VADWrapper:
         if self.model:
             self.model.reset_states()
         self._in_speech = False
+        self.silence_counter = 0
 
 
 if __name__ == "__main__":

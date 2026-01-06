@@ -15,6 +15,11 @@ class RobotAudioPlayer:
     def __init__(self, elmo_client: ElmoClient):
         if elmo_client:
             self.client = elmo_client
+            
+    def play_remote_sound(self, sound_name: str):
+        """Play a sound already uploaded to the robot by name."""
+        logger.info(f"Playing remote sound: {sound_name}")
+        self.client.play_sound(sound_name)
 
     def play_and_block(self, file_path: str):
         """
@@ -39,7 +44,7 @@ class RobotAudioPlayer:
 
         robot_wav_path = self.client.upload_sound(wav_path)
 
-        self.client.play_audio(robot_wav_path)
+        self.client.play_sound(robot_wav_path)
 
         uncertainty_buffer = 0.5
         time.sleep(duration_seconds + uncertainty_buffer)

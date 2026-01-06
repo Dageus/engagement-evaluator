@@ -1,5 +1,6 @@
 import logging
 import subprocess
+import paramiko
 from pathlib import Path
 
 import socket
@@ -18,10 +19,13 @@ class ElmoClient:
 
     def __init__(self, config: RobotConfig):
         self.reconnect_seconds = config.reconnect_seconds
-        self.REQUEST_PATH = f"http://192.168.0.106:8001"
+        self.REQUEST_PATH = config.ip
         self.GET_REQUEST_PATH = self.REQUEST_PATH + "/status"
         self.POST_COMMAND_PATH = self.REQUEST_PATH + "/command"
         self.debug = config.debug
+        self.ip = config.ip.replace("http://", "").replace("https://", "").split(":")[0]
+        logger.info(f"ElmoClient initialized with IP: {self.ip}")
+        
 
     @staticmethod
     def callback(robot_name, robot_address):
@@ -111,15 +115,37 @@ class ElmoClient:
             print(error)
 
     def _scp(self, local_path: str | Path, remote_subdir: str):
-        local_path = Path(local_path).expanduser().resolve()
-        remote_path = f"idmind@{self.ip}:{self.BASE_REMOTE_PATH}/{remote_subdir}"
+        try:
+            transport = paramiko.Transport((self.ip, 22))
+            transport.connect(username='idmind', password='asdf')
+            sftp = paramiko.SFTPClient.from_transport(transport)
+            path = f'/home/idmind/elmo-v2/src/static/{remote_subdir}/' + str(Path(local_path).name)
+            logger.info(f"Uploading {local_path} to {path}...")
+            sftp.put(local_path, path)
 
-        logger.debug(f"Copying {local_path} to {remote_path}...")
+            sftp.close()
+            transport.close()
+            logger.info("File upload successful.")
+            return str(Path(local_path).name)
 
-        subprocess.run(
-            ["scp", "-r", str(local_path), remote_path],
-            check=True,
-        )
+        except Exception as e:
+            print(f"File upload failed with error: {e}")
+            return None
+        
+        # logger.info(f"Preparing to SCP {local_path} to {remote_subdir}...")
+        # local_path = Path(local_path).expanduser().resolve()
+        # logger.info(f"Resolved local path: {local_path}")
+        # remote_path = f"idmind@{self.ip}:{self.BASE_REMOTE_PATH}/{remote_subdir}"
+        # logger.info(f"Copying {local_path} to {remote_path}...")
+        # subprocess.run(
+        #     ["sshpass", "-p", "asdf", "scp", "-o", "StrictHostKeyChecking=no", local_path, remote_path],
+        #     check=True
+        # )
+
+        # subprocess.run(
+        #     ["scp", "-r", str(local_path), remote_path],
+        #     check=True,
+        # )
 
     def upload_image(self, image_path: str | Path):
         """Upload an image or gif to static/images"""
@@ -135,9 +161,7 @@ class ElmoClient:
 
     def upload_sound(self, sound_path: str | Path):
         """Upload a sound file to static/sounds"""
-        self._scp(sound_path, "sounds")
-
-        return f"{self.BASE_REMOTE_PATH}/sounds/{sound_path}"
+        return self._scp(sound_path, "sounds")
 
     def upload_icon(self, icon_path: str | Path):
         """Upload a 13x13 icon (image or gif) to static/icons"""

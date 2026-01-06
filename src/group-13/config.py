@@ -185,7 +185,7 @@ def load_app_config() -> AppConfig:
     robot = RobotConfig(
         ip=robot_ip_arg,
         protocol=os.getenv("ROBOT_PROTOCOL", RobotConfig.protocol),
-        dry_run=robot_ip_arg is not None,
+        dry_run=robot_ip_arg is None,
         debug=eval(os.getenv("DEBUG", "False")),
         reconnect_seconds=_env_float(
             "ROBOT_RECONNECT_SECONDS", DEFAULT_ROBOT_RECONNECT_SECONDS

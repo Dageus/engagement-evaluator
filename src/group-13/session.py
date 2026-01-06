@@ -192,11 +192,13 @@ class SessionController:
                 self.last_robot_end_time = time.time()
 
     def run(self):
-        logger.info("System ready. Listening...")
         speech_active = False
         last_audio_time = None
 
         try:
+            self.robot_client.play_sound("start.wav")
+            time.sleep(4)
+            logger.info("System ready. Listening...")
             with AudioCapture(self.config.audio) as capture:
                 for frame in capture.frames():
                     now = time.time()
@@ -226,8 +228,8 @@ class SessionController:
                         self.speech_buffer = bytearray()
                         
                         # C. Flush audio captured while robot was speaking
-                        logger.info("Flushing audio buffer (removing ghost audio)...")
-                        capture.clear()
+                        # logger.info("Flushing audio buffer (removing ghost audio)...")
+                        # capture.clear()
                         
                         # D. Reset VAD to prevent immediate re-trigger
                         self.vad.reset()

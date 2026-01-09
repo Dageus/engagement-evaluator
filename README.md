@@ -175,27 +175,9 @@ Be sure to populate the following environment variables (.env):
 
 - [coquiai/TTS](https://github.com/coqui-ai/TTS) (optional fallback)
 
-### Improvements
+### Conversation Turn Limit
 
-- find datasets that enable testing the LLM's capabilities in detecting verbal engagement
-
-- (optionally) test if humor is a good engagement enhancer
-
-- find studies that support that the user is bored
-
-- find studies that show methods that increase engagement
-
-### Conversation Time Limit
-
-- ~10 minutes
-
-## Metrics
-
-- Dar log de quantas vezes é que o utilizador foi flagged por não ter interesse
-
-- Dar log da estratégia usada pelo LLM para recuperar engagement
-
-- Fazer analise destas métricas para as 2 condições
+- maximum 10 Turns
 
 ```csv
 Variable,Metric (Operationalization),Supporting Citation

@@ -107,16 +107,18 @@ poetry install
 To run the project:
 
 ```bash
-poetry run python src/group-13/main.py
+poetry run python src/group-13/session.py
 ```
 
-Be sure to populate the following environment variables:
+Be sure to populate the following environment variables (.env):
 
 - `ENGAGEMENT_API_KEY`: Your Gemini API key for the Engagement Evaluator model
 
 - `DIALOGUE_API_KEY`: Your Gemini API key for the Dialogue model
 
 - `ENVIRONMENT`: can be either `ENGAGEMENT` or `CONTROL`, depending on the hypothesis being tested (defaults to `ENGAGEMENT`)
+
+- `ROBOT_IP`: Your robot's IP, if absent code runs in dry mode (without a robot)
 
 ## Repository Layout
 

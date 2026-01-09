@@ -196,8 +196,9 @@ class SessionController:
         last_audio_time = None
 
         try:
-            self.robot_client.play_sound("start.wav")
-            time.sleep(4)
+            if self.robot_client:
+                self.robot_client.play_sound("start.wav")
+                time.sleep(4)
             logger.info("System ready. Listening...")
             with AudioCapture(self.config.audio) as capture:
                 for frame in capture.frames():
@@ -263,9 +264,9 @@ class SessionController:
             logger.critical("Fatal error in main loop.")
             traceback.print_exc()
             self.logger.log_error("main_loop", e)
-        finally:
-            if self.robot_client:
-                self.robot_client.shutdown()
+        # finally:
+            # if self.robot_client:
+            #     self.robot_client.shutdown()
 
 
 def main() -> int:

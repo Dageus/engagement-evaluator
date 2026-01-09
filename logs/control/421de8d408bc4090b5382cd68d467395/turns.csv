@@ -1,0 +1,1 @@
+turn_id,timestamp,user_text,user_audio_duration,user_response_latency,stt_latency_ms,processing_latency_ms,engagement_score,engagement_rationale,suggested_strategy,applied_strategy,reply_text,tts_path,notes

@@ -1,0 +1,2 @@
+{"timestamp": 1767871029.4325583, "event": "session_init", "payload": {"dry_run": true}}
+{"timestamp": 1767871031.3666337, "event": "error", "payload": {"where": "main_loop", "type": "AttributeError", "message": "'NoneType' object has no attribute 'play_sound'"}}

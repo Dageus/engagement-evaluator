@@ -19,7 +19,7 @@ flowchart LR
     A[User] -->|Speech Utterance| B(VAD & Audio Buffer)
     B -->|Speech Audio Chunk| C(Faster-Whisper ASR)
     C -->|Transcribed Text| D(Engagement Scoring LLM)
-    D -->|Engagement Score 0-100| E(Dialogue Generation LLM)
+    D -->|Engagement Score 1-5| E(Dialogue Generation LLM)
     E -->|Generated Response Text| F(Text-to-Speech Model)
     F -->|Generated Audio Response| A
 ```
@@ -29,13 +29,13 @@ flowchart LR
 ```mermaid
 stateDiagram
     direction LR
-    [*] --> SileroVAD: ~30ms audio segments
+    [*] --> SileroVAD: ~32ms audio segments
     state vad_choice <<choice>>
     SileroVAD --> vad_choice: Detected speech?
     vad_choice --> SileroVAD: No
     vad_choice --> FasterWhisper: Yes
     FasterWhisper -->EngagementLLM: Transcribed Text
-    EngagementLLM -->ResponseLLM:Score 0-100 + Text
+    EngagementLLM -->ResponseLLM:Score 1-5 + Text
     ResponseLLM --> [*] : Generated Response
 ```
 
@@ -80,7 +80,7 @@ stateDiagram
 
 ## Engagement Strategy Notes
 
-- Engagement score (0-100) is produced per user turn to gauge attention/interest; score plus rationale feed the response LLM.
+- Engagement score (1-5) is produced per user turn to gauge attention/interest; score plus rationale feed the response LLM.
 - Strategies to vary: mirroring affect, asking clarifying questions, adding light humor, summarizing/reframing, prompting elaboration, or keeping neutral baseline.
 - Topic management: keep the initial conversation topic fixed; track state (last turns, score trend) to adapt responses without drifting topics.
 
